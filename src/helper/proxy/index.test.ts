@@ -148,6 +148,21 @@ describe('Proxy Middleware', () => {
       expect(await res.text()).toBe('request body: test')
     })
 
+    it('drops Expect before forwarding so Node fetch does not reject it', async () => {
+      const app = new Hono()
+      app.post('/proxy/:path', (c) => proxy(`https://example.com/${c.req.param('path')}`, c.req))
+
+      const res = await app.request('/proxy/ok', {
+        method: 'POST',
+        body: 'test',
+        headers: { Expect: '100-continue' },
+      })
+      const req = (global.fetch as ReturnType<typeof vi.fn>).mock.calls[0][0]
+
+      expect(req.headers.get('Expect')).toBeNull()
+      expect(res.status).toBe(200)
+    })
+
     it('remove hop-by-hop headers', async () => {
       const app = new Hono()
       app.get('/proxy/:path', (c) => proxy(`https://example.com/${c.req.param('path')}`, c.req))

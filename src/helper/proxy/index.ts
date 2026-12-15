@@ -173,6 +173,8 @@ export const proxy: ProxyFetch = async (input, proxyInit) => {
   req.headers.delete('transfer-encoding')
   req.headers.delete('keep-alive')
   req.headers.delete('accept-encoding')
+  // Node's fetch rejects Expect: 100-continue; the proxy already received the body
+  req.headers.delete('expect')
 
   const res = await (customFetch || fetch)(req)
   const resHeaders = new Headers(res.headers)
